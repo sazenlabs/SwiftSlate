@@ -11,7 +11,17 @@ class KeyManager internal constructor(
     context: Context,
     private val cipher: KeyCipher
 ) {
-    constructor(context: Context) : this(context, AndroidKeystoreCipher())
+    constructor(context: Context) : this(
+        context,
+        AndroidKeystoreCipher(
+            context = context.applicationContext,
+            hasStoredKeys = {
+                context.applicationContext
+                    .getSharedPreferences("secure_keys_prefs", Context.MODE_PRIVATE)
+                    .all.values.any { it is String && it.isNotBlank() }
+            }
+        )
+    )
 
     private val prefs: SharedPreferences = context.getSharedPreferences("secure_keys_prefs", Context.MODE_PRIVATE)
     /** Provider selection lives in the settings prefs; keys are stored per provider id. */
