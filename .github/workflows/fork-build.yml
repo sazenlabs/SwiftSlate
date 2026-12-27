@@ -49,6 +49,20 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # One fixed key, so each build installs over the last without losing data.
+      - name: Use the fixed signing key
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.FORK_DEBUG_KEYSTORE }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::The FORK_DEBUG_KEYSTORE secret is missing."
+            exit 1
+          fi
+          dir="${ANDROID_USER_HOME:-$HOME/.android}"
+          mkdir -p "$dir"
+          echo "$KEYSTORE_B64" | base64 -d > "$dir/debug.keystore"
+
       - name: Unit tests
         shell: bash
         run: ./gradlew testDebugUnitTest --no-daemon
@@ -62,6 +76,11 @@ jobs:
           ./gradlew assembleDebug --no-daemon \
             -PversionCode="$VC" \
             -PversionName="fork-$(date +%Y%m%d-%H%M)-${GITHUB_SHA:0:7}"
+
+      - name: Show signing certificate
+        shell: bash
+        run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
